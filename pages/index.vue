@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EstimateRequest, EstimateResponse } from '~/types/api'
+import { buildFeeLines } from '~/utils/fee'
 
 const walletAddress = 'TGrzqMjhZH85X8q3EkUfFdXUB3zSW8oDH7'
 const qrCodeImage = '/qr-code-walet.jpeg'
@@ -36,6 +37,7 @@ const form = reactive<EstimateRequest>({
 const result = ref<EstimateResponse | null>(null)
 const errorMessage = ref<string>('')
 const isLoading = ref<boolean>(false)
+const feeLines = computed(() => (result.value ? buildFeeLines(result.value) : []))
 
 const copyAddress = async (): Promise<void> => {
   copied.value = false
@@ -181,17 +183,10 @@ const estimateFee = async (): Promise<void> => {
         <div class="result-card">
           <p class="result-title">Estimated fee</p>
           <div v-if="result" class="result-grid">
-            <div>
-              <span class="result-label">Total fee</span>
-              <span class="result-value">{{ result.totalFeeTrx }} TRX</span>
-            </div>
-            <div>
-              <span class="result-label">Bandwidth used</span>
-              <span class="result-value">{{ result.bandwidth?.usedBytes }} bytes</span>
-            </div>
-            <div>
-              <span class="result-label">Burned sun</span>
-              <span class="result-value">{{ result.bandwidth?.burnSun }} sun</span>
+            <div v-for="line in feeLines" :key="line.label">
+              <span class="result-label">{{ line.label }}</span>
+              <span class="result-value">{{ line.value }}</span>
+              <span v-if="line.note" class="result-note">{{ line.note }}</span>
             </div>
           </div>
           <p v-else class="result-placeholder">
@@ -503,6 +498,12 @@ const estimateFee = async (): Promise<void> => {
   font-size: 16px;
   font-weight: 600;
   color: #0a1830;
+}
+
+.result-note {
+  display: block;
+  font-size: 12px;
+  color: #5b6b82;
 }
 
 .result-placeholder {
