@@ -19,6 +19,7 @@ const leadText =
 useHead({
   title,
   meta: [{ name: 'description', content: metaDescription }],
+  link: [{ rel: 'canonical', href: 'https://cryptofeecalc.com/' }],
   htmlAttrs: { lang: 'en' }
 })
 
