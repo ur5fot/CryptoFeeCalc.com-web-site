@@ -108,19 +108,7 @@ const estimateFee = async (): Promise<void> => {
       <header class="hero">
         <p class="brand">CryptoFeeCalc</p>
         <h1>Crypto Fee Calculator &mdash; coming soon</h1>
-        <p class="lead">
-          {{ leadText }}
-        </p>
-        <div class="social">
-          <a
-            class="x-link"
-            href="https://x.com/cryptofeecalc"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Follow updates on X
-          </a>
-        </div>
+        <p class="subtitle">See the real TRON transfer fee before you send.</p>
       </header>
 
       <section class="estimator" aria-labelledby="estimator-title">
@@ -221,6 +209,23 @@ const estimateFee = async (): Promise<void> => {
           <img :src="qrCodeImage" alt="Donation wallet QR code" class="qr-code" />
         </div>
       </section>
+
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">About CryptoFeeCalc</h2>
+        <p class="lead">
+          {{ leadText }}
+        </p>
+        <div class="social">
+          <a
+            class="x-link"
+            href="https://x.com/cryptofeecalc"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Follow updates on X
+          </a>
+        </div>
+      </section>
     </div>
   </main>
 </template>
@@ -273,13 +278,21 @@ const estimateFee = async (): Promise<void> => {
 .hero h1 {
   font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
   font-size: clamp(28px, 4vw, 40px);
-  margin: 0 0 20px;
+  margin: 0 0 12px;
   line-height: 1.2;
   color: #0a1830;
 }
 
+.subtitle {
+  margin: 0 auto;
+  max-width: 640px;
+  line-height: 1.5;
+  font-size: 17px;
+  color: #2b3b53;
+}
+
 .lead {
-  margin: 0 auto 36px;
+  margin: 0 auto 24px;
   max-width: 640px;
   line-height: 1.6;
   font-size: 16px;
@@ -289,7 +302,19 @@ const estimateFee = async (): Promise<void> => {
 .social {
   display: flex;
   justify-content: center;
-  margin-bottom: 28px;
+}
+
+.about {
+  margin-top: 36px;
+  padding-top: 32px;
+  border-top: 1px solid rgba(9, 24, 46, 0.08);
+}
+
+.about h2 {
+  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+  margin: 0 0 14px;
+  font-size: 22px;
+  color: #0a1830;
 }
 
 .x-link {
@@ -313,7 +338,8 @@ const estimateFee = async (): Promise<void> => {
 }
 
 .support {
-  padding-top: 30px;
+  margin-top: 36px;
+  padding-top: 32px;
   border-top: 1px solid rgba(9, 24, 46, 0.08);
 }
 
