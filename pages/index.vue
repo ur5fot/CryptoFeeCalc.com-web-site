@@ -651,6 +651,33 @@ const estimateFee = async (): Promise<void> => {
   color: #4f5f79;
 }
 
+.support-wrapper {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.qr-code {
+  width: 180px;
+  height: 180px;
+  border-radius: 16px;
+  border: 1px solid rgba(9, 24, 46, 0.12);
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.support-content {
+  flex: 1;
+  max-width: 600px;
+  text-align: center;
+}
+
+.support-content h2 {
+  margin-top: 0;
+}
+
 @media (max-width: 640px) {
   .frame {
     padding: 36px 22px;
@@ -696,32 +723,5 @@ const estimateFee = async (): Promise<void> => {
     width: 140px;
     height: 140px;
   }
-}
-
-.support-wrapper {
-  display: flex;
-  gap: 32px;
-  align-items: flex-start;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.qr-code {
-  width: 180px;
-  height: 180px;
-  border-radius: 16px;
-  border: 1px solid rgba(9, 24, 46, 0.12);
-  background: #fff;
-  flex-shrink: 0;
-}
-
-.support-content {
-  flex: 1;
-  max-width: 600px;
-  text-align: center;
-}
-
-.support-content h2 {
-  margin-top: 0;
 }
 </style>
