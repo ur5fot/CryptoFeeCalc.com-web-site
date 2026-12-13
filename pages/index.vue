@@ -750,6 +750,7 @@ const estimateFee = async (): Promise<void> => {
 
 .result-label {
   display: block;
+  position: relative;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -773,7 +774,7 @@ const estimateFee = async (): Promise<void> => {
 }
 
 .row-help {
-  display: inline-block;
+  display: inline;
   margin-left: 6px;
   text-transform: none;
   letter-spacing: normal;
@@ -806,8 +807,15 @@ const estimateFee = async (): Promise<void> => {
 }
 
 .row-help-text {
+  /* Opens as a popover under the label, so the ⓘ stays on the label's line */
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  width: min(360px, 100%);
+  box-shadow: 0 6px 18px rgba(9, 24, 46, 0.12);
   display: block;
-  margin: 6px 0 2px;
+  margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
   background: #fff;
