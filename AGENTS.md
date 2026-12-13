@@ -5,7 +5,9 @@
 - Интерфейс калькулятора комиссий TRON.
 
 ## Ключевые файлы
-- `pages/index.vue` — форма, запрос к API, вывод результата.
+- `components/FeeCalculatorPage.vue` — страница калькулятора: форма, запрос к API, вывод результата, мета-теги. Принимает заголовок, текст, актив по умолчанию и FAQ; текст гайда идёт в слот.
+- `pages/*.vue` — главная и поисковые страницы (`/usdt-trc20-fee`, `/tron-energy-calculator`, `/tron-multisig-fee`, `/why-usdt-fee-doubles`), каждая на `FeeCalculatorPage`.
+- `utils/pages.ts` — список страниц для блока ссылок «More about TRON fees». Новую страницу добавлять сюда и в `public/sitemap.xml`.
 - `components/FeedbackForm.vue` — форма обратной связи (Turnstile, `POST /api/feedback`).
 - `types/api.ts` — общие типы API (синхронизируются из backend).
 - `types/turnstile.d.ts` — типы браузерного API Turnstile.
