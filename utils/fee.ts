@@ -62,6 +62,54 @@ export const buildFeeLines = (result: EstimateResponse): FeeLine[] => {
   return lines
 }
 
+/** Rows about the sender's wallet: signatures and spendable balance. */
+export const buildWalletLines = (result: EstimateResponse): FeeLine[] => {
+  const lines: FeeLine[] = []
+  const signatures = result.signatures
+
+  if (signatures) {
+    let note: string
+    if (signatures.source === 'auto') {
+      note = signatures.permissionId > 0
+        ? `read from the wallet, "${signatures.permissionName}" permission`
+        : 'read from the wallet permissions'
+    } else {
+      note = signatures.count === signatures.required
+        ? 'set manually'
+        : `set manually; the wallet needs ${signatures.required}`
+    }
+    lines.push({ label: 'Signatures', value: String(signatures.count), note })
+  }
+
+  if (result.sender) {
+    lines.push({
+      label: 'Sender balance',
+      value: formatSunAsTrx(result.sender.balanceSun),
+      sun: result.sender.balanceSun,
+      note: 'spendable TRX, staked TRX not included'
+    })
+  }
+
+  return lines
+}
+
+export interface BalanceWarning {
+  balanceSun: string
+  neededSun: string
+  shortfallSun: string
+}
+
+/** Filled only when the API says the sender can't cover amount + fee. */
+export const buildBalanceWarning = (result: EstimateResponse): BalanceWarning | null => {
+  const sender = result.sender
+  if (!sender || sender.sufficientBalance) return null
+  return {
+    balanceSun: sender.balanceSun,
+    neededSun: sender.totalDebitSun,
+    shortfallSun: sender.shortfallSun
+  }
+}
+
 /** Sun -> TRX as a number, for USD conversion only (display amounts use formatSunAsTrx). */
 export const sunToTrxNumber = (sun: string | undefined): number => Number(toSun(sun)) / 1e6
 
