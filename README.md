@@ -28,6 +28,7 @@ NUXT_PUBLIC_API_BASE=http://localhost:8787
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `NUXT_PUBLIC_API_BASE` | API endpoint URL | `https://api.cryptofeecalc.com` |
+| `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key for the feedback form. The form is hidden while it is empty. Test key: `1x00000000000000000000AA` | — |
 
 For local development, set to `http://localhost:8787` (Wrangler dev server).
 If not set, the default is `https://api.cryptofeecalc.com` (see `nuxt.config.ts`).
