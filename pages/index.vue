@@ -42,12 +42,49 @@ const faqJsonLd = JSON.stringify({
   }))
 })
 
+const siteUrl = 'https://cryptofeecalc.com'
+const pageUrl = `${siteUrl}/`
+const ogImage = `${siteUrl}/og-image.png`
+
+// The tool itself as structured data: a free web app.
+const appJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'CryptoFeeCalc TRON Fee Calculator',
+  url: pageUrl,
+  description: metaDescription,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
+})
+
 useHead({
   title,
   meta: [{ name: 'description', content: metaDescription }],
-  link: [{ rel: 'canonical', href: 'https://cryptofeecalc.com/' }],
+  link: [{ rel: 'canonical', href: pageUrl }],
   htmlAttrs: { lang: 'en' },
-  script: [{ type: 'application/ld+json', innerHTML: faqJsonLd }]
+  script: [
+    { type: 'application/ld+json', innerHTML: appJsonLd },
+    { type: 'application/ld+json', innerHTML: faqJsonLd }
+  ]
+})
+
+// Link previews on X, Telegram, Slack, Reddit and the like.
+useSeoMeta({
+  ogType: 'website',
+  ogSiteName: 'CryptoFeeCalc',
+  ogTitle: title,
+  ogDescription: metaDescription,
+  ogUrl: pageUrl,
+  ogImage,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: 'CryptoFeeCalc: TRON (TRX, USDT) fee calculator',
+  twitterCard: 'summary_large_image',
+  twitterTitle: title,
+  twitterDescription: metaDescription,
+  twitterImage: ogImage
 })
 
 const apiBase = useRuntimeConfig().public?.apiBase || ''
