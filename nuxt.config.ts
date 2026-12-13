@@ -4,6 +4,10 @@ export default defineNuxtConfig({
     appManifest: true
   },
   ssr: true,
+  routeRules: {
+    // The asset folder itself has no page; Google found it and reported a 404
+    '/_nuxt/': { redirect: { to: '/', statusCode: 301 } }
+  },
   runtimeConfig: {
     public: {
       apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://api.cryptofeecalc.com',
