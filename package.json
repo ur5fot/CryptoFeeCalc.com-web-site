@@ -6,7 +6,8 @@
     "dev": "node scripts/generate-robots.js && nuxt dev",
     "build": "node scripts/generate-robots.js && nuxt build",
     "start": "nuxt preview",
-    "type-check": "nuxt typecheck"
+    "type-check": "nuxt typecheck",
+    "test": "node --test --experimental-strip-types tests/*.test.ts"
   },
   "dependencies": {
     "nuxt": "^3.12.4"
