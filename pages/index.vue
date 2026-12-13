@@ -168,15 +168,13 @@ const estimateFee = async (): Promise<void> => {
     <div class="frame">
       <header class="hero">
         <p class="brand">CryptoFeeCalc</p>
-        <h1>TRON (TRX) Fee Calculator</h1>
-        <p class="subtitle">See the real TRON transfer fee before you send.</p>
+        <h1 id="estimator-title">TRON (TRX) Fee Calculator</h1>
+        <p class="subtitle">
+          Enter the amount and both addresses to see the real fee before you send. Calculated from live TRON network data.
+        </p>
       </header>
 
       <section class="estimator" aria-labelledby="estimator-title">
-        <h2 id="estimator-title">Estimate a TRX transfer</h2>
-        <p class="support-text">
-          Enter the amount and both addresses. The fee is calculated from live TRON network data.
-        </p>
 
         <form class="form" @submit.prevent="estimateFee">
           <div class="field-grid">
@@ -496,9 +494,7 @@ const estimateFee = async (): Promise<void> => {
 }
 
 .estimator {
-  margin-top: 36px;
-  padding-top: 32px;
-  border-top: 1px solid rgba(9, 24, 46, 0.08);
+  margin-top: 8px;
 }
 
 .form {
@@ -679,6 +675,18 @@ const estimateFee = async (): Promise<void> => {
 }
 
 @media (max-width: 640px) {
+  .page {
+    padding: 24px 14px;
+  }
+
+  .brand {
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    font-size: 16px;
+  }
+
   .frame {
     padding: 36px 22px;
     border-radius: 22px;
