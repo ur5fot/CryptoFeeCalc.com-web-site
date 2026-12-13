@@ -74,7 +74,7 @@ npm run dev
 ## Features
 
 ### Fee Estimator
-- Calculate TRX transfer fees on TRON network
+- Calculate TRX and USDT (TRC-20) transfer fees on TRON network, including Energy
 - Real-time bandwidth and fee estimation
 - Support for multi-signature transactions (1-10 signatures)
 - Display breakdown: total fee, bandwidth used, burned sun
