@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { EstimateRequest, EstimateResponse } from '~/types/api'
 import {
-  buildBalanceWarning,
+  buildBalanceWarnings,
   buildFeeLines,
   buildTransferSummary,
   buildWalletLines,
-  formatSunAsTrx,
   isTronAddress,
   sunToTrxNumber
 } from '~/utils/fee'
@@ -15,9 +14,9 @@ const qrCodeImage = '/qr-code-walet.jpeg'
 const copied = ref(false)
 let copyTimer: number | undefined
 
-const title = `TRON (TRX) Fee Calculator \u2014 real transfer fee | CryptoFeeCalc`
+const title = `TRON (TRX, USDT) Fee Calculator \u2014 real transfer fee | CryptoFeeCalc`
 const metaDescription =
-  'Calculate the real TRON (TRX) transfer fee before you send: bandwidth, multi-signature and account activation costs, what the recipient gets and what leaves your wallet.'
+  'Calculate the real TRON fee for a TRX or USDT (TRC-20) transfer before you send: Energy, bandwidth, multi-signature and account activation costs, what the recipient gets and what leaves your wallet.'
 
 const leadText =
   'CryptoFeeCalc is a service for estimating real crypto transfer fees. We are building precise'
@@ -50,7 +49,7 @@ const isLoading = ref<boolean>(false)
 const feeLines = computed(() => (result.value ? buildFeeLines(result.value) : []))
 const summary = computed(() => (result.value ? buildTransferSummary(result.value) : null))
 const walletLines = computed(() => (result.value ? buildWalletLines(result.value) : []))
-const balanceWarning = computed(() => (result.value ? buildBalanceWarning(result.value) : null))
+const balanceWarnings = computed(() => (result.value ? buildBalanceWarnings(result.value) : []))
 
 /** A manual signature count, or undefined to use the wallet's own (input left empty). */
 const manualSignatureCount = (): number | undefined => {
@@ -95,7 +94,7 @@ const toUsd = (sun: string | undefined): string => {
 const validateForm = (): string => {
   if (!isTronAddress(form.from)) return 'The "From" address does not look like a TRON address. It should start with T and have 34 characters.'
   if (!isTronAddress(form.to)) return 'The "To" address does not look like a TRON address. It should start with T and have 34 characters.'
-  if (form.from === form.to) return 'The "From" and "To" addresses are the same. TRON does not allow sending TRX to the same address.'
+  if (form.from === form.to) return 'The "From" and "To" addresses are the same. Enter the address you are sending to.'
   return ''
 }
 
@@ -181,9 +180,9 @@ const estimateFee = async (): Promise<void> => {
     <div class="frame">
       <header class="hero">
         <p class="brand">CryptoFeeCalc</p>
-        <h1 id="estimator-title">TRON (TRX) Fee Calculator</h1>
+        <h1 id="estimator-title">TRON (TRX, USDT) Fee Calculator</h1>
         <p class="subtitle">
-          Enter the amount and both addresses to see the real fee before you send. Calculated from live TRON network data.
+          Enter the amount and both addresses to see the real fee before you send, for TRX or USDT (TRC-20). Calculated from live TRON network data.
         </p>
       </header>
 
@@ -202,6 +201,7 @@ const estimateFee = async (): Promise<void> => {
               <span class="field-label">Asset</span>
               <select v-model="form.asset" class="field-input">
                 <option value="TRX">TRX</option>
+                <option value="USDT">USDT (TRC-20)</option>
               </select>
             </label>
 
@@ -248,23 +248,21 @@ const estimateFee = async (): Promise<void> => {
 
         <div class="result-card">
           <p class="result-title">Estimated fee</p>
-          <div v-if="balanceWarning" class="balance-warning" role="alert">
-            <strong>Not enough TRX on the sender address.</strong>
-            The wallet has {{ formatSunAsTrx(balanceWarning.balanceSun) }}, the transfer needs
-            {{ formatSunAsTrx(balanceWarning.neededSun) }} (amount + fee), short by
-            {{ formatSunAsTrx(balanceWarning.shortfallSun) }}. The network would reject this transfer.
+          <div v-for="warning in balanceWarnings" :key="warning.title" class="balance-warning" role="alert">
+            <strong>{{ warning.title }}</strong>
+            {{ warning.text }}
           </div>
           <div v-if="result && summary" class="result-summary">
             <div class="summary-item">
               <span class="result-label">Recipient gets</span>
-              <span class="summary-value">{{ formatSunAsTrx(summary.recipientGetsSun) }}</span>
-              <span v-if="toUsd(summary.recipientGetsSun)" class="result-note">{{ toUsd(summary.recipientGetsSun) }}</span>
+              <span class="summary-value">{{ summary.recipientGets }}</span>
+              <span v-if="summary.recipientGetsSun && toUsd(summary.recipientGetsSun)" class="result-note">{{ toUsd(summary.recipientGetsSun) }}</span>
             </div>
             <div class="summary-item">
               <span class="result-label">Taken from your wallet</span>
-              <span class="summary-value">{{ formatSunAsTrx(summary.walletDebitSun) }}</span>
+              <span class="summary-value">{{ summary.walletDebit }}</span>
               <span class="result-note">
-                amount + fee<template v-if="toUsd(summary.walletDebitSun)">, {{ toUsd(summary.walletDebitSun) }}</template>
+                amount + fee<template v-if="toUsd(summary.walletDebitSun)">, {{ result.token ? 'fee ' : '' }}{{ toUsd(summary.walletDebitSun) }}</template>
               </span>
             </div>
           </div>
