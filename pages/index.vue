@@ -196,6 +196,8 @@ const estimateFee = async (): Promise<void> => {
         </div>
       </section>
 
+      <FeedbackForm />
+
       <section class="support" aria-labelledby="support-title">
         <div class="support-wrapper">
           <div class="support-content">
