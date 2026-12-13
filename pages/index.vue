@@ -8,6 +8,14 @@ import {
   isTronAddress,
   sunToTrxNumber
 } from '~/utils/fee'
+import {
+  FAQ,
+  FIELD_HINTS,
+  LINE_HELP,
+  addressProblem,
+  buildCalculationSteps,
+  buildTips
+} from '~/utils/help'
 
 const walletAddress = 'TGrzqMjhZH85X8q3EkUfFdXUB3zSW8oDH7'
 const qrCodeImage = '/qr-code-walet.jpeg'
@@ -23,11 +31,23 @@ const leadText =
   + ' on-chain calculators that show the net amount after fees. The first release focuses on TRON,'
   + ' with BTC, ETH, and other networks next.'
 
+// FAQ as structured data, so search engines can show the answers.
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer }
+  }))
+})
+
 useHead({
   title,
   meta: [{ name: 'description', content: metaDescription }],
   link: [{ rel: 'canonical', href: 'https://cryptofeecalc.com/' }],
-  htmlAttrs: { lang: 'en' }
+  htmlAttrs: { lang: 'en' },
+  script: [{ type: 'application/ld+json', innerHTML: faqJsonLd }]
 })
 
 const apiBase = useRuntimeConfig().public?.apiBase || ''
@@ -50,6 +70,11 @@ const feeLines = computed(() => (result.value ? buildFeeLines(result.value) : []
 const summary = computed(() => (result.value ? buildTransferSummary(result.value) : null))
 const walletLines = computed(() => (result.value ? buildWalletLines(result.value) : []))
 const balanceWarnings = computed(() => (result.value ? buildBalanceWarnings(result.value) : []))
+const calculationSteps = computed(() => (result.value ? buildCalculationSteps(result.value) : []))
+const tips = computed(() => (result.value ? buildTips(result.value) : []))
+const fromProblem = computed(() => addressProblem(form.from))
+const toProblem = computed(() => addressProblem(form.to))
+const amountHint = computed(() => (form.asset === 'USDT' ? FIELD_HINTS.amountUsdt : FIELD_HINTS.amountTrx))
 
 /** A manual signature count, or undefined to use the wallet's own (input left empty). */
 const manualSignatureCount = (): number | undefined => {
@@ -192,22 +217,33 @@ const estimateFee = async (): Promise<void> => {
           <div class="field-grid">
             <label class="field">
               <span class="field-label">Network</span>
-              <select v-model="form.chain" class="field-input">
+              <select v-model="form.chain" class="field-input" aria-describedby="network-hint">
                 <option value="tron">TRON</option>
               </select>
+              <span id="network-hint" class="field-hint">{{ FIELD_HINTS.network }}</span>
             </label>
 
             <label class="field">
               <span class="field-label">Asset</span>
-              <select v-model="form.asset" class="field-input">
+              <select v-model="form.asset" class="field-input" aria-describedby="asset-hint">
                 <option value="TRX">TRX</option>
                 <option value="USDT">USDT (TRC-20)</option>
               </select>
+              <span id="asset-hint" class="field-hint">{{ FIELD_HINTS.asset }}</span>
             </label>
 
             <label class="field">
               <span class="field-label">Amount</span>
-              <input v-model.trim="form.amount" class="field-input" required type="number" placeholder="100..." min="0.000000001" />
+              <input
+                v-model.trim="form.amount"
+                class="field-input"
+                required
+                type="number"
+                placeholder="100..."
+                min="0.000000001"
+                aria-describedby="amount-hint"
+              />
+              <span id="amount-hint" class="field-hint">{{ amountHint }}</span>
             </label>
 
             <label class="field">
@@ -228,12 +264,34 @@ const estimateFee = async (): Promise<void> => {
 
             <label class="field field-wide">
               <span class="field-label">From address</span>
-              <input v-model.trim="form.from" class="field-input" type="text" required  placeholder="T..." />
+              <input
+                v-model.trim="form.from"
+                class="field-input"
+                type="text"
+                required
+                placeholder="T..."
+                :aria-invalid="fromProblem ? 'true' : undefined"
+                aria-describedby="from-hint"
+              />
+              <span id="from-hint" class="field-hint" :class="{ 'field-error': fromProblem }">
+                {{ fromProblem || FIELD_HINTS.from }}
+              </span>
             </label>
 
             <label class="field field-wide">
               <span class="field-label">To address</span>
-              <input v-model.trim="form.to" class="field-input" type="text" required placeholder="T..." />
+              <input
+                v-model.trim="form.to"
+                class="field-input"
+                type="text"
+                required
+                placeholder="T..."
+                :aria-invalid="toProblem ? 'true' : undefined"
+                aria-describedby="to-hint"
+              />
+              <span id="to-hint" class="field-hint" :class="{ 'field-error': toProblem }">
+                {{ toProblem || FIELD_HINTS.to }}
+              </span>
             </label>
           </div>
 
@@ -268,22 +326,55 @@ const estimateFee = async (): Promise<void> => {
           </div>
           <div v-if="result" class="result-grid">
             <div v-for="line in feeLines" :key="line.label">
-              <span class="result-label">{{ line.label }}</span>
+              <div class="result-label">
+                {{ line.label }}
+                <details v-if="LINE_HELP[line.label]" class="row-help">
+                  <summary :aria-label="`What is ${line.label}?`">i</summary>
+                  <span class="row-help-text">{{ LINE_HELP[line.label] }}</span>
+                </details>
+              </div>
               <span class="result-value">{{ line.value }}</span>
               <span v-if="line.sun && toUsd(line.sun)" class="result-note">{{ toUsd(line.sun) }}</span>
               <span v-if="line.note" class="result-note">{{ line.note }}</span>
             </div>
             <div v-for="line in walletLines" :key="line.label">
-              <span class="result-label">{{ line.label }}</span>
+              <div class="result-label">
+                {{ line.label }}
+                <details v-if="LINE_HELP[line.label]" class="row-help">
+                  <summary :aria-label="`What is ${line.label}?`">i</summary>
+                  <span class="row-help-text">{{ LINE_HELP[line.label] }}</span>
+                </details>
+              </div>
               <span class="result-value">{{ line.value }}</span>
               <span v-if="line.sun && toUsd(line.sun)" class="result-note">{{ toUsd(line.sun) }}</span>
               <span v-if="line.note" class="result-note">{{ line.note }}</span>
             </div>
           </div>
+          <div v-if="result && tips.length" class="result-tips">
+            <p class="result-subtitle">What this means for you</p>
+            <ul>
+              <li v-for="tip in tips" :key="tip">{{ tip }}</li>
+            </ul>
+          </div>
+          <details v-if="result" class="calculation">
+            <summary>How we calculated this</summary>
+            <ol>
+              <li v-for="step in calculationSteps" :key="step">{{ step }}</li>
+            </ol>
+            <p class="result-note">Based on the network and both wallets right now. Check again just before you send.</p>
+          </details>
           <p v-else class="result-placeholder">
             Enter a transfer above to see the fee and what the recipient gets.
           </p>
         </div>
+      </section>
+
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions about TRON fees</h2>
+        <details v-for="item in FAQ" :key="item.question" class="faq-item">
+          <summary>{{ item.question }}</summary>
+          <p>{{ item.answer }}</p>
+        </details>
       </section>
 
       <FeedbackForm />
@@ -675,6 +766,120 @@ const estimateFee = async (): Promise<void> => {
   display: block;
   font-size: 12px;
   color: #5b6b82;
+}
+
+.field-error {
+  color: #a0281e;
+}
+
+.row-help {
+  display: inline-block;
+  margin-left: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+
+.row-help summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid #8a9ab3;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 600;
+  color: #526480;
+  cursor: pointer;
+}
+
+.row-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-help[open] summary {
+  background: #526480;
+  color: #fff;
+}
+
+.row-help-text {
+  display: block;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid rgba(9, 24, 46, 0.1);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #2c3c55;
+}
+
+.result-subtitle {
+  margin: 0 0 8px;
+  font-weight: 600;
+  color: #0a1830;
+}
+
+.result-tips {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(9, 24, 46, 0.1);
+}
+
+.result-tips ul,
+.calculation ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #2c3c55;
+}
+
+.calculation {
+  margin-top: 16px;
+}
+
+.calculation summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #1f4f8f;
+  margin-bottom: 8px;
+}
+
+.calculation .result-note {
+  margin-top: 8px;
+}
+
+.faq {
+  margin-top: 40px;
+  text-align: left;
+}
+
+.faq h2 {
+  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+  margin: 0 0 12px;
+}
+
+.faq-item {
+  border-bottom: 1px solid rgba(9, 24, 46, 0.1);
+  padding: 12px 0;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: #0a1830;
+}
+
+.faq-item p {
+  margin: 8px 0 0;
+  line-height: 1.55;
+  color: #2c3c55;
 }
 
 .result-placeholder {
