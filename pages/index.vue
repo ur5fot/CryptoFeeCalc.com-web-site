@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import type { EstimateRequest, EstimateResponse } from '~/types/api'
-import { buildFeeLines } from '~/utils/fee'
+import {
+  buildFeeLines,
+  buildTransferSummary,
+  formatSunAsTrx,
+  isTronAddress,
+  sunToTrxNumber
+} from '~/utils/fee'
 
 const walletAddress = 'TGrzqMjhZH85X8q3EkUfFdXUB3zSW8oDH7'
 const qrCodeImage = '/qr-code-walet.jpeg'
 const copied = ref(false)
 let copyTimer: number | undefined
 
-const title = `Crypto Fee Calculator \u2014 calculate crypto fees | CryptoFeeCalc`
+const title = `TRON (TRX) Fee Calculator \u2014 real transfer fee | CryptoFeeCalc`
 const metaDescription =
-  'Calculate real crypto transfer fees with a focused TRON preview. Understand bandwidth costs and net received amounts.'
+  'Calculate the real TRON (TRX) transfer fee before you send: bandwidth, multi-signature and account activation costs, what the recipient gets and what leaves your wallet.'
 
 const leadText =
   'CryptoFeeCalc is a service for estimating real crypto transfer fees. We are building precise'
@@ -32,13 +38,62 @@ const form = reactive<EstimateRequest>({
   amount: '',
   from: '',
   to: '',
-  signatureCount: 2
+  signatureCount: 1
 })
 
 const result = ref<EstimateResponse | null>(null)
 const errorMessage = ref<string>('')
 const isLoading = ref<boolean>(false)
 const feeLines = computed(() => (result.value ? buildFeeLines(result.value) : []))
+const summary = computed(() => (result.value ? buildTransferSummary(result.value) : null))
+
+// TRX price in USD for the "≈ $" hints. Optional: if the price can't be loaded, the hints stay hidden.
+const PRICE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=tron&vs_currencies=usd'
+const trxUsd = ref<number | null>(null)
+
+const loadTrxPrice = async (): Promise<void> => {
+  try {
+    const data = await $fetch<{ tron?: { usd?: number } }>(PRICE_URL)
+    const price = data?.tron?.usd
+    trxUsd.value = typeof price === 'number' && price > 0 ? price : null
+  } catch {
+    trxUsd.value = null
+  }
+}
+
+onMounted(loadTrxPrice)
+
+const usdFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+})
+
+/** "≈ $1.23" for an amount in sun, or '' while the price is unknown. */
+const toUsd = (sun: string | undefined): string => {
+  if (!trxUsd.value) return ''
+  const usd = sunToTrxNumber(sun) * trxUsd.value
+  if (usd > 0 && usd < 0.01) return '≈ <$0.01'
+  return `≈ ${usdFormatter.format(usd)}`
+}
+
+/** Checks the API would reject anyway, caught here so the message is specific. */
+const validateForm = (): string => {
+  if (!isTronAddress(form.from)) return 'The "From" address does not look like a TRON address. It should start with T and have 34 characters.'
+  if (!isTronAddress(form.to)) return 'The "To" address does not look like a TRON address. It should start with T and have 34 characters.'
+  if (form.from === form.to) return 'The "From" and "To" addresses are the same. TRON does not allow sending TRX to the same address.'
+  return ''
+}
+
+/** The API answers errors as { error: "..." }; show that text when it is there. */
+const apiErrorMessage = (error: unknown): string => {
+  const data = (error as { data?: { error?: unknown } })?.data
+  if (data && typeof data.error === 'string' && data.error) return data.error
+  const status = (error as { statusCode?: number })?.statusCode
+  if (status === 429) return 'Too many requests. Please wait a minute and try again.'
+  return 'Unable to calculate the fee right now. Please try again later.'
+}
 
 const copyAddress = async (): Promise<void> => {
   copied.value = false
@@ -73,6 +128,12 @@ const estimateFee = async (): Promise<void> => {
   errorMessage.value = ''
   result.value = null
 
+  const formError = validateForm()
+  if (formError) {
+    errorMessage.value = formError
+    return
+  }
+
   if (!isApiConfigured) {
     errorMessage.value = 'API endpoint is not configured yet. This preview will go live soon.'
     return
@@ -95,7 +156,7 @@ const estimateFee = async (): Promise<void> => {
 
     result.value = response
   } catch (error) {
-    errorMessage.value = 'Unable to calculate the fee right now. Please try again later.'
+    errorMessage.value = apiErrorMessage(error)
   } finally {
     isLoading.value = false
   }
@@ -107,26 +168,14 @@ const estimateFee = async (): Promise<void> => {
     <div class="frame">
       <header class="hero">
         <p class="brand">CryptoFeeCalc</p>
-        <h1>Crypto Fee Calculator &mdash; coming soon</h1>
-        <p class="lead">
-          {{ leadText }}
-        </p>
-        <div class="social">
-          <a
-            class="x-link"
-            href="https://x.com/cryptofeecalc"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Follow updates on X
-          </a>
-        </div>
+        <h1>TRON (TRX) Fee Calculator</h1>
+        <p class="subtitle">See the real TRON transfer fee before you send.</p>
       </header>
 
       <section class="estimator" aria-labelledby="estimator-title">
-        <h2 id="estimator-title">Fee estimator preview</h2>
+        <h2 id="estimator-title">Estimate a TRX transfer</h2>
         <p class="support-text">
-          Try the upcoming calculator experience. This is a test preview and the estimate may be inaccurate.
+          Enter the amount and both addresses. The fee is calculated from live TRON network data.
         </p>
 
         <form class="form" @submit.prevent="estimateFee">
@@ -158,7 +207,11 @@ const estimateFee = async (): Promise<void> => {
                 type="number"
                 min="1"
                 step="1"
+                aria-describedby="signatures-hint"
               />
+              <span id="signatures-hint" class="field-hint">
+                Most wallets use 1. Set more only for a multi-signature account.
+              </span>
             </label>
 
             <label class="field field-wide">
@@ -183,15 +236,30 @@ const estimateFee = async (): Promise<void> => {
 
         <div class="result-card">
           <p class="result-title">Estimated fee</p>
+          <div v-if="result && summary" class="result-summary">
+            <div class="summary-item">
+              <span class="result-label">Recipient gets</span>
+              <span class="summary-value">{{ formatSunAsTrx(summary.recipientGetsSun) }}</span>
+              <span v-if="toUsd(summary.recipientGetsSun)" class="result-note">{{ toUsd(summary.recipientGetsSun) }}</span>
+            </div>
+            <div class="summary-item">
+              <span class="result-label">Taken from your wallet</span>
+              <span class="summary-value">{{ formatSunAsTrx(summary.walletDebitSun) }}</span>
+              <span class="result-note">
+                amount + fee<template v-if="toUsd(summary.walletDebitSun)">, {{ toUsd(summary.walletDebitSun) }}</template>
+              </span>
+            </div>
+          </div>
           <div v-if="result" class="result-grid">
             <div v-for="line in feeLines" :key="line.label">
               <span class="result-label">{{ line.label }}</span>
               <span class="result-value">{{ line.value }}</span>
+              <span v-if="line.sun && toUsd(line.sun)" class="result-note">{{ toUsd(line.sun) }}</span>
               <span v-if="line.note" class="result-note">{{ line.note }}</span>
             </div>
           </div>
           <p v-else class="result-placeholder">
-            Enter a sample transfer to preview the calculation layout.
+            Enter a transfer above to see the fee and what the recipient gets.
           </p>
         </div>
       </section>
@@ -203,7 +271,7 @@ const estimateFee = async (): Promise<void> => {
           <div class="support-content">
             <h2 id="support-title">Support the project</h2>
             <p class="support-text">
-              Support helps accelerate development and launch of the calculator.
+              Support keeps the calculator free and helps add new networks.
             </p>
             <div class="donation">
               <span class="label"><strong>USDT (TRC-20)</strong> donation address:</span>
@@ -219,6 +287,23 @@ const estimateFee = async (): Promise<void> => {
             </div>
           </div>
           <img :src="qrCodeImage" alt="Donation wallet QR code" class="qr-code" />
+        </div>
+      </section>
+
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">About CryptoFeeCalc</h2>
+        <p class="lead">
+          {{ leadText }}
+        </p>
+        <div class="social">
+          <a
+            class="x-link"
+            href="https://x.com/cryptofeecalc"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Follow updates on X
+          </a>
         </div>
       </section>
     </div>
@@ -273,13 +358,21 @@ const estimateFee = async (): Promise<void> => {
 .hero h1 {
   font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
   font-size: clamp(28px, 4vw, 40px);
-  margin: 0 0 20px;
+  margin: 0 0 12px;
   line-height: 1.2;
   color: #0a1830;
 }
 
+.subtitle {
+  margin: 0 auto;
+  max-width: 640px;
+  line-height: 1.5;
+  font-size: 17px;
+  color: #2b3b53;
+}
+
 .lead {
-  margin: 0 auto 36px;
+  margin: 0 auto 24px;
   max-width: 640px;
   line-height: 1.6;
   font-size: 16px;
@@ -289,7 +382,19 @@ const estimateFee = async (): Promise<void> => {
 .social {
   display: flex;
   justify-content: center;
-  margin-bottom: 28px;
+}
+
+.about {
+  margin-top: 36px;
+  padding-top: 32px;
+  border-top: 1px solid rgba(9, 24, 46, 0.08);
+}
+
+.about h2 {
+  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+  margin: 0 0 14px;
+  font-size: 22px;
+  color: #0a1830;
 }
 
 .x-link {
@@ -313,7 +418,8 @@ const estimateFee = async (): Promise<void> => {
 }
 
 .support {
-  padding-top: 30px;
+  margin-top: 36px;
+  padding-top: 32px;
   border-top: 1px solid rgba(9, 24, 46, 0.08);
 }
 
@@ -464,6 +570,37 @@ const estimateFee = async (): Promise<void> => {
   box-shadow: none;
 }
 
+:global(button) {
+  font: inherit;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: #526480;
+}
+
+.result-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(9, 24, 46, 0.1);
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-value {
+  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: #0a1830;
+}
+
 .form-status {
   margin: 0;
   color: #7a3d3d;
@@ -534,6 +671,10 @@ const estimateFee = async (): Promise<void> => {
   }
 
   .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .result-summary {
     grid-template-columns: 1fr;
   }
 

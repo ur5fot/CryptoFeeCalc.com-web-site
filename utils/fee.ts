@@ -27,6 +27,8 @@ const SOURCE_TEXT: Record<string, string> = {
 export interface FeeLine {
   label: string
   value: string
+  /** Raw amount in sun, for the USD hint */
+  sun?: string
   note?: string
 }
 
@@ -36,7 +38,7 @@ export interface FeeLine {
  */
 export const buildFeeLines = (result: EstimateResponse): FeeLine[] => {
   const lines: FeeLine[] = [
-    { label: 'Total fee', value: formatSunAsTrx(result.totalFeeSun) },
+    { label: 'Total fee', value: formatSunAsTrx(result.totalFeeSun), sun: result.totalFeeSun },
     {
       label: 'Bandwidth used',
       value: `${result.bandwidth?.usedBytes ?? '0'} bytes`,
@@ -59,3 +61,27 @@ export const buildFeeLines = (result: EstimateResponse): FeeLine[] => {
 
   return lines
 }
+
+/** Sun -> TRX as a number, for USD conversion only (display amounts use formatSunAsTrx). */
+export const sunToTrxNumber = (sun: string | undefined): number => Number(toSun(sun)) / 1e6
+
+export interface TransferSummary {
+  /** What arrives at the recipient address */
+  recipientGetsSun: string
+  /** Amount plus every fee the sender pays */
+  walletDebitSun: string
+}
+
+/**
+ * On TRON the sender pays the fee on top of the amount, so the recipient
+ * gets the full amount and the sender's wallet loses amount + total fee.
+ */
+export const buildTransferSummary = (result: EstimateResponse): TransferSummary => ({
+  recipientGetsSun: toSun(result.amountSun).toString(),
+  walletDebitSun: (toSun(result.amountSun) + toSun(result.totalFeeSun)).toString()
+})
+
+const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/
+
+/** Quick shape check before calling the API; the API still does the full checksum check. */
+export const isTronAddress = (value: string): boolean => TRON_ADDRESS.test(value)
