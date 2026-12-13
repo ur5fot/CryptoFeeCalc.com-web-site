@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { EstimateRequest, EstimateResponse } from '~/types/api'
 import {
+  buildBalanceWarning,
   buildFeeLines,
   buildTransferSummary,
+  buildWalletLines,
   formatSunAsTrx,
   isTronAddress,
   sunToTrxNumber
@@ -38,7 +40,8 @@ const form = reactive<EstimateRequest>({
   amount: '',
   from: '',
   to: '',
-  signatureCount: 1
+  // Empty = let the API read the count from the sender's wallet permissions
+  signatureCount: undefined
 })
 
 const result = ref<EstimateResponse | null>(null)
@@ -46,6 +49,16 @@ const errorMessage = ref<string>('')
 const isLoading = ref<boolean>(false)
 const feeLines = computed(() => (result.value ? buildFeeLines(result.value) : []))
 const summary = computed(() => (result.value ? buildTransferSummary(result.value) : null))
+const walletLines = computed(() => (result.value ? buildWalletLines(result.value) : []))
+const balanceWarning = computed(() => (result.value ? buildBalanceWarning(result.value) : null))
+
+/** A manual signature count, or undefined to use the wallet's own (input left empty). */
+const manualSignatureCount = (): number | undefined => {
+  const value = Number(form.signatureCount)
+  return form.signatureCount !== undefined && String(form.signatureCount) !== '' && Number.isInteger(value) && value >= 1
+    ? value
+    : undefined
+}
 
 // TRX price in USD for the "≈ $" hints. Optional: if the price can't be loaded, the hints stay hidden.
 const PRICE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=tron&vs_currencies=usd'
@@ -150,7 +163,7 @@ const estimateFee = async (): Promise<void> => {
         amount: form.amount,
         from: form.from,
         to: form.to,
-        signatureCount: form.signatureCount
+        signatureCount: manualSignatureCount()
       }
     })
 
@@ -205,10 +218,11 @@ const estimateFee = async (): Promise<void> => {
                 type="number"
                 min="1"
                 step="1"
+                placeholder="Auto"
                 aria-describedby="signatures-hint"
               />
               <span id="signatures-hint" class="field-hint">
-                Most wallets use 1. Set more only for a multi-signature account.
+                Leave empty: we read it from the sender's wallet. Enter a number only to override.
               </span>
             </label>
 
@@ -234,6 +248,12 @@ const estimateFee = async (): Promise<void> => {
 
         <div class="result-card">
           <p class="result-title">Estimated fee</p>
+          <div v-if="balanceWarning" class="balance-warning" role="alert">
+            <strong>Not enough TRX on the sender address.</strong>
+            The wallet has {{ formatSunAsTrx(balanceWarning.balanceSun) }}, the transfer needs
+            {{ formatSunAsTrx(balanceWarning.neededSun) }} (amount + fee), short by
+            {{ formatSunAsTrx(balanceWarning.shortfallSun) }}. The network would reject this transfer.
+          </div>
           <div v-if="result && summary" class="result-summary">
             <div class="summary-item">
               <span class="result-label">Recipient gets</span>
@@ -250,6 +270,12 @@ const estimateFee = async (): Promise<void> => {
           </div>
           <div v-if="result" class="result-grid">
             <div v-for="line in feeLines" :key="line.label">
+              <span class="result-label">{{ line.label }}</span>
+              <span class="result-value">{{ line.value }}</span>
+              <span v-if="line.sun && toUsd(line.sun)" class="result-note">{{ toUsd(line.sun) }}</span>
+              <span v-if="line.note" class="result-note">{{ line.note }}</span>
+            </div>
+            <div v-for="line in walletLines" :key="line.label">
               <span class="result-label">{{ line.label }}</span>
               <span class="result-value">{{ line.value }}</span>
               <span v-if="line.sun && toUsd(line.sun)" class="result-note">{{ toUsd(line.sun) }}</span>
@@ -595,6 +621,17 @@ const estimateFee = async (): Promise<void> => {
   font-size: 24px;
   font-weight: 600;
   color: #0a1830;
+}
+
+.balance-warning {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff1f0;
+  border: 1px solid rgba(160, 40, 30, 0.25);
+  color: #7a2a22;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .form-status {
