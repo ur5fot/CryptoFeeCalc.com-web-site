@@ -13,9 +13,12 @@ const toSun = (value: string | undefined): bigint => {
 /** Exact sun -> TRX text, e.g. "335000" -> "0.335 TRX". */
 export const formatSunAsTrx = (sun: string | undefined): string => {
   const value = toSun(sun)
-  const whole = value / SUN_PER_TRX
-  const fraction = (value % SUN_PER_TRX).toString().padStart(6, '0').replace(/0+$/, '')
-  return fraction ? `${whole}.${fraction} TRX` : `${whole} TRX`
+  const negative = value < BigInt(0)
+  const abs = negative ? -value : value
+  const whole = abs / SUN_PER_TRX
+  const fraction = (abs % SUN_PER_TRX).toString().padStart(6, '0').replace(/0+$/, '')
+  const text = fraction ? `${whole}.${fraction}` : `${whole}`
+  return `${negative ? '-' : ''}${text} TRX`
 }
 
 const SOURCE_TEXT: Record<string, string> = {
