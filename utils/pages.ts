@@ -12,8 +12,5 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/why-usdt-fee-doubles', label: 'Why a USDT transfer sometimes costs twice as much' }
 ]
 
-/** The MCP server for AI agents (code in the API repo) and its public listing on Glama. */
-export const MCP_SERVER = {
-  endpoint: 'https://api.cryptofeecalc.com/mcp',
-  listing: 'https://glama.ai/mcp/connectors/io.github.ur5fot/cryptofeecalc'
-}
+/** The MCP server for AI agents (code in the API repo). */
+export const MCP_ENDPOINT = 'https://api.cryptofeecalc.com/mcp'

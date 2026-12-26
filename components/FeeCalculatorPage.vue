@@ -17,7 +17,7 @@ import {
   buildCalculationSteps,
   buildTips
 } from '~/utils/help'
-import { GUIDE_PAGES, MCP_SERVER } from '~/utils/pages'
+import { GUIDE_PAGES, MCP_ENDPOINT } from '~/utils/pages'
 
 /**
  * The calculator page. The home page and each search page use it with their
@@ -454,10 +454,7 @@ const estimateFee = async (): Promise<void> => {
           Claude, Cursor and other AI agents can ask this calculator for a fee through its MCP server.
           It needs no key or sign-in, takes public addresses only and cannot send anything.
         </p>
-        <p>Server address: <code class="agents-endpoint">{{ MCP_SERVER.endpoint }}</code></p>
-        <p>
-          <a :href="MCP_SERVER.listing" target="_blank" rel="noopener">CryptoFeeCalc MCP server on Glama</a>
-        </p>
+        <p>Server address: <code class="agents-endpoint">{{ MCP_ENDPOINT }}</code></p>
       </section>
 
       <FeedbackForm />
@@ -1064,10 +1061,6 @@ const estimateFee = async (): Promise<void> => {
 
 .agents p {
   margin: 0 0 8px;
-}
-
-.agents a {
-  color: #1e4fd3;
 }
 
 .agents-endpoint {
