@@ -448,6 +448,8 @@ const estimateFee = async (): Promise<void> => {
         </ul>
       </nav>
 
+      <McpConnect v-if="path === '/'" />
+
       <FeedbackForm />
 
       <section class="support" aria-labelledby="support-title">
