@@ -6,6 +6,8 @@
  */
 export const MCP_ENDPOINT = 'https://api.cryptofeecalc.com/mcp'
 export const MCP_NAME = 'cryptofeecalc'
+/** Public listing; the awesome-remote-mcp-servers list on GitHub requires this link on the site. */
+export const GLAMA_LISTING = 'https://glama.ai/mcp/connectors/io.github.ur5fot/cryptofeecalc'
 
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http ${MCP_NAME} ${MCP_ENDPOINT}`
 
