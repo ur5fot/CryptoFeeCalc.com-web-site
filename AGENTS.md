@@ -9,6 +9,7 @@
 - `pages/*.vue` — главная и поисковые страницы (`/usdt-trc20-fee`, `/tron-energy-calculator`, `/tron-multisig-fee`, `/why-usdt-fee-doubles`), каждая на `FeeCalculatorPage`.
 - `utils/pages.ts` — список страниц для блока ссылок «More about TRON fees». Новую страницу добавлять сюда и в `public/sitemap.xml`.
 - `components/FeedbackForm.vue` — форма обратной связи (Turnstile, `POST /api/feedback`).
+- `components/McpConnect.vue` — блок на главной: как подключить MCP-сервер к ИИ-агенту. Адрес, команда и ссылки установки лежат в `utils/mcp.ts`.
 - `types/api.ts` — общие типы API (синхронизируются из backend).
 - `types/turnstile.d.ts` — типы браузерного API Turnstile.
 - `nuxt.config.ts` — конфигурация Nuxt, runtime config.

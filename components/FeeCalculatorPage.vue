@@ -17,7 +17,7 @@ import {
   buildCalculationSteps,
   buildTips
 } from '~/utils/help'
-import { GUIDE_PAGES, MCP_ENDPOINT } from '~/utils/pages'
+import { GUIDE_PAGES } from '~/utils/pages'
 
 /**
  * The calculator page. The home page and each search page use it with their
@@ -448,14 +448,7 @@ const estimateFee = async (): Promise<void> => {
         </ul>
       </nav>
 
-      <section v-if="path === '/'" class="agents" aria-labelledby="agents-title">
-        <h2 id="agents-title">Use it from an AI agent</h2>
-        <p>
-          Claude, Cursor and other AI agents can ask this calculator for a fee through its MCP server.
-          It needs no key or sign-in, takes public addresses only and cannot send anything.
-        </p>
-        <p>Server address: <code class="agents-endpoint">{{ MCP_ENDPOINT }}</code></p>
-      </section>
+      <McpConnect v-if="path === '/'" />
 
       <FeedbackForm />
 
@@ -1043,30 +1036,6 @@ const estimateFee = async (): Promise<void> => {
 
 .guides a {
   color: #1e4fd3;
-}
-
-.agents {
-  margin-top: 40px;
-  text-align: left;
-  line-height: 1.6;
-  color: #2c3c55;
-}
-
-.agents h2 {
-  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-  margin: 0 0 12px;
-  font-size: 22px;
-  color: #0a1830;
-}
-
-.agents p {
-  margin: 0 0 8px;
-}
-
-.agents-endpoint {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 14px;
-  overflow-wrap: anywhere;
 }
 
 .result-placeholder {

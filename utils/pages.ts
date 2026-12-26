@@ -11,6 +11,3 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/tron-multisig-fee', label: 'Multi-signature transfer fee on TRON' },
   { path: '/why-usdt-fee-doubles', label: 'Why a USDT transfer sometimes costs twice as much' }
 ]
-
-/** The MCP server for AI agents (code in the API repo). */
-export const MCP_ENDPOINT = 'https://api.cryptofeecalc.com/mcp'
