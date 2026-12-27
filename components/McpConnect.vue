@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CLAUDE_CODE_COMMAND, CURSOR_INSTALL_URL, MCP_ENDPOINT, VSCODE_INSTALL_URL } from '~/utils/mcp'
+import { CLAUDE_CODE_COMMAND, CURSOR_INSTALL_URL, GLAMA_LISTING, MCP_ENDPOINT, VSCODE_INSTALL_URL } from '~/utils/mcp'
 
 /** How to connect the calculator's MCP server to an AI agent. */
 type CopyTarget = 'address' | 'command'
@@ -67,6 +67,10 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
     <p>
       Open Customize &gt; Connectors, choose “Add custom connector” and paste the server address.
       On Team and Enterprise plans an Owner adds it.
+    </p>
+
+    <p class="listing">
+      <a :href="GLAMA_LISTING" target="_blank" rel="noopener">CryptoFeeCalc MCP server on Glama</a>
     </p>
 
     <p class="status" role="status" aria-live="polite">{{ status }}</p>
@@ -161,6 +165,14 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
   margin-top: 6px;
   font-size: 13px;
   color: #526480;
+}
+
+.mcp .listing {
+  margin-top: 16px;
+}
+
+.mcp .listing a {
+  color: #1e4fd3;
 }
 
 .mcp .status {
